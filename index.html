@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AviPerform — Formulation par phases</title>
+
+<!-- Favicon principal – poulet stylisé -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23d4f0df' stroke='%23236b3c' stroke-width='6'/><text x='50' y='78' font-size='90' text-anchor='middle' dy='.3em' fill='%23e8a200'>🐔</text></svg>" type="image/svg+xml">
+
+  <!-- Secours -->
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g1:#163d25; --g2:#236b3c; --g3:#3a9e5f; --g4:#7dcb98; --g5:#d4f0df;
+  --y1:#e8a200; --y2:#f5c842; --y3:#fef3c7;
+  --ink:#12301c; --muted:#5a7a63; --border:#ddeee3; --bg:#f6faf7; --white:#fff;
+  --red:#c62828; --orange:#e65100; --amber:#f59e0b;
+  --r:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+
+/* ── TOPBAR ── */
+.topbar{
+  position:sticky;top:0;z-index:200;
+  background:var(--g1);height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;
+  box-shadow:0 2px 12px rgba(0,0,0,.22);
+}
+.brand{font-family:'Sora',sans-serif;font-weight:800;font-size:1.05rem;color:#fff;display:flex;align-items:center;gap:7px;}
+.brand em{font-style:normal;color:var(--y2);}
+.brand-sub{font-size:.68rem;color:#ffffff40;}
+
+/* ── STEP BAR ── */
+.stepbar{background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:stretch;overflow-x:auto;padding:0 6px;}
+.sb-item{display:flex;align-items:center;gap:7px;padding:10px 10px 10px 4px;flex-shrink:0;cursor:pointer;opacity:.32;transition:opacity .2s;}
+.sb-item.active,.sb-item.done{opacity:1;}
+.sb-num{width:23px;height:23px;border-radius:50%;background:#ddeee3;color:var(--muted);font-family:'Sora',sans-serif;font-weight:700;font-size:.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.sb-item.active .sb-num{background:var(--g2);color:#fff;}
+.sb-item.done .sb-num{background:var(--g4);color:var(--g1);}
+.sb-lbl{font-size:.76rem;font-weight:600;color:var(--ink);white-space:nowrap;}
+.sb-lbl small{display:block;font-size:.65rem;color:var(--muted);font-weight:400;}
+.sb-arr{color:#ccddd5;margin-right:6px;font-size:.85rem;}
+
+/* ── PAGES ── */
+.page{display:none;animation:fadeUp .26s ease;max-width:780px;margin:0 auto;padding:22px 13px 90px;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── TYPOGRAPHY ── */
+.eyebrow{font-family:'Sora',sans-serif;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--g3);margin-bottom:4px;}
+.pg-h{font-family:'Sora',sans-serif;font-size:clamp(1.25rem,4vw,1.75rem);font-weight:800;color:var(--g1);line-height:1.2;margin-bottom:6px;}
+.pg-h em{font-style:normal;color:var(--y1);}
+.pg-sub{color:var(--muted);font-size:.83rem;line-height:1.65;margin-bottom:22px;}
+
+/* ── BUTTONS ── */
+.btn-next{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:14px;background:var(--y1);color:var(--g1);border:none;border-radius:var(--r);font-family:'Sora',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:background .15s,transform .14s;box-shadow:0 3px 12px rgba(232,162,0,.26);}
+.btn-next:hover{background:var(--y2);transform:translateY(-1px);}
+.btn-back{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;margin-bottom:16px;background:transparent;color:var(--muted);border:1.5px solid var(--border);border-radius:100px;font-size:.76rem;font-weight:500;cursor:pointer;transition:all .14s;}
+.btn-back:hover{color:var(--g1);border-color:var(--g3);}
+.btn-p{flex:1;min-width:110px;padding:12px 14px;background:var(--g1);color:#fff;border:none;border-radius:var(--r);font-family:'Sora',sans-serif;font-weight:700;font-size:.83rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .14s;}
+.btn-p:hover{background:var(--g2);}
+.btn-o{flex:1;min-width:110px;padding:12px 14px;background:transparent;color:var(--g1);border:2px solid var(--border);border-radius:var(--r);font-family:'Sora',sans-serif;font-weight:600;font-size:.83rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .14s;}
+.btn-o:hover{border-color:var(--g3);}
+.act-row{display:flex;gap:9px;flex-wrap:wrap;}
+.divider{height:1px;background:var(--border);margin:18px 0;}
+
+/* ══ PAGE 1 — MODE ══ */
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;}
+@media(max-width:420px){.mode-grid{grid-template-columns:1fr;}}
+.mode-card{background:var(--white);border:2.5px solid var(--border);border-radius:16px;padding:18px 15px;cursor:pointer;transition:all .18s;position:relative;}
+.mode-card:hover{border-color:var(--g3);box-shadow:0 3px 14px rgba(22,61,37,.07);}
+.mode-card.sel{border-color:var(--g2);box-shadow:0 0 0 4px rgba(58,158,95,.09);background:linear-gradient(135deg,#f0faf4,#fff);}
+.mc-chk{position:absolute;top:10px;right:10px;width:19px;height:19px;border-radius:50%;background:var(--g2);color:#fff;font-size:.65rem;display:none;align-items:center;justify-content:center;}
+.mode-card.sel .mc-chk{display:flex;}
+.mc-ico{font-size:1.8rem;margin-bottom:8px;}
+.mc-tit{font-family:'Sora',sans-serif;font-weight:700;font-size:.87rem;color:var(--g1);margin-bottom:4px;}
+.mc-dsc{font-size:.74rem;color:var(--muted);line-height:1.5;}
+.norms-wrap{background:var(--white);border:1px solid var(--border);border-radius:13px;overflow:hidden;margin-bottom:22px;}
+.norms-wrap table{width:100%;border-collapse:collapse;}
+.norms-wrap th{background:var(--g1);color:#fff;font-family:'Sora',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:8px 12px;text-align:left;}
+.norms-wrap td{padding:8px 12px;font-size:.79rem;border-bottom:1px solid var(--border);}
+.norms-wrap tr:last-child td{border-bottom:none;}
+.norms-wrap tr:nth-child(even) td{background:var(--bg);}
+
+/* ══ PAGE 2 — PHASE TABS ══ */
+.phase-tabs-wrap{background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px;}
+.phase-tab-heads{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:2px solid var(--border);}
+.pt-head{padding:11px 6px;text-align:center;cursor:pointer;background:var(--bg);transition:background .14s;position:relative;border-right:1px solid var(--border);}
+.pt-head:last-child{border-right:none;}
+.pt-head:hover{background:#eef6f1;}
+.pt-head.active{background:var(--white);}
+.pt-head.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:var(--g2);}
+.pt-ico{font-size:1.25rem;display:block;margin-bottom:2px;}
+.pt-nm{font-family:'Sora',sans-serif;font-weight:700;font-size:.69rem;color:var(--g1);}
+.pt-age{font-size:.62rem;color:var(--muted);}
+.phase-panel{display:none;padding:16px 14px 18px;}
+.phase-panel.active{display:block;}
+
+/* Mini norms strip */
+.mini-norms{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 16px;}
+.mn-it{font-size:.7rem;color:var(--muted);}
+.mn-it strong{color:var(--g1);font-weight:700;}
+
+/* ══ INGREDIENT CATEGORY ══ */
+.cat-block{margin-bottom:20px;}
+.cat-head{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+/* category color themes */
+.cat-head.energie  {background:linear-gradient(90deg,#fef9c3,#fef3c7);border-left:3px solid #f5c842;}
+.cat-head.proteines{background:linear-gradient(90deg,#dcfce7,#d4f0df);border-left:3px solid #3a9e5f;}
+.cat-head.mineraux {background:linear-gradient(90deg,#e0f2fe,#dbeafe);border-left:3px solid #60a5fa;}
+.cat-head.additifs  {background:linear-gradient(90deg,#f3e8ff,#ede9fe);border-left:3px solid #a78bfa;}
+.cat-head-ico{font-size:1.3rem;}
+.cat-head-info{}
+.cat-head-nm{font-family:'Sora',sans-serif;font-weight:700;font-size:.85rem;color:var(--g1);}
+.cat-head-hint{font-size:.68rem;color:var(--muted);margin-top:1px;}
+
+/* ══ INGREDIENT CARD ══ */
+.ing-card{
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  padding:11px 13px;
+  margin-bottom:9px;
+  transition:border-color .14s, box-shadow .14s;
+}
+.ing-card:focus-within{border-color:var(--g3);box-shadow:0 0 0 3px rgba(58,158,95,.09);}
+
+.ing-top{display:flex;align-items:center;gap:9px;}
+.ing-em{font-size:1.35rem;flex-shrink:0;}
+.ing-info{flex:1;min-width:0;}
+.ing-nm{font-weight:600;font-size:.83rem;color:var(--ink);}
+.ing-mt{font-size:.68rem;color:var(--muted);margin-top:1px;}
+.ing-input-side{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.ing-inp{
+  width:66px;padding:7px 8px;
+  border:1.5px solid var(--border);border-radius:9px;
+  font-family:'Inter',sans-serif;font-size:.88rem;font-weight:600;
+  color:var(--g1);text-align:right;background:var(--bg);
+  transition:border-color .14s,background .14s;
+}
+.ing-inp:focus{outline:none;border-color:var(--g2);background:#fff;}
+.ing-inp::placeholder{color:#c5d8ca;font-weight:400;}
+.ing-unit{font-size:.68rem;color:var(--muted);font-weight:500;}
+
+/* ── INGREDIENT PROGRESS BAR ── */
+.ing-progress{margin-top:8px;}
+.ipb-labels{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.ipb-range{font-size:.66rem;color:var(--muted);}
+.ipb-status{font-size:.65rem;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:100px;}
+.ipb-status.ok   {background:#dcfce7;color:#166534;}
+.ipb-status.low  {background:#fee2e2;color:#991b1b;}
+.ipb-status.high {background:#fff7ed;color:#9a3412;}
+.ipb-status.empty{background:#f1f5f9;color:#94a3b8;}
+
+.ipb-track{
+  position:relative;height:8px;background:var(--bg);border-radius:100px;overflow:hidden;
+  border:1px solid var(--border);
+}
+/* Recommended zone overlay */
+.ipb-zone{
+  position:absolute;top:0;bottom:0;
+  background:rgba(58,158,95,.12);
+  border-left:1.5px dashed rgba(58,158,95,.4);
+  border-right:1.5px dashed rgba(58,158,95,.4);
+}
+.ipb-fill{
+  position:absolute;top:0;left:0;bottom:0;
+  border-radius:100px;
+  transition:width .5s cubic-bezier(.4,0,.2,1), background .3s;
+  min-width:0;
+}
+.ipb-tick-min,.ipb-tick-max{
+  position:absolute;top:-3px;bottom:-3px;
+  width:2px;background:var(--g3);opacity:.4;border-radius:2px;
+}
+
+/* Phase total */
+.phase-total{background:var(--g1);color:#fff;border-radius:11px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;margin-top:6px;}
+.pt-val-txt{font-family:'Sora',sans-serif;font-weight:800;font-size:1.05rem;}
+.pt-lbl-txt{font-size:.66rem;opacity:.5;margin-top:1px;}
+.pt-bar-wrap{flex:1;max-width:85px;height:5px;background:#ffffff22;border-radius:100px;overflow:hidden;margin:0 10px;}
+.pt-bar{height:100%;background:var(--y2);border-radius:100px;transition:width .3s;}
+
+/* ══ PAGE 3 — RESULTS ══ */
+.res-phase-heads{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px;}
+.rph{background:var(--white);border:1.5px solid var(--border);border-radius:11px;padding:9px 6px;text-align:center;cursor:pointer;transition:all .14s;}
+.rph:hover{border-color:var(--g3);}
+.rph.active{border-color:var(--g2);background:linear-gradient(135deg,#f0faf4,#fff);box-shadow:0 2px 10px rgba(22,61,37,.07);}
+.rph-ico{font-size:1.15rem;display:block;margin-bottom:2px;}
+.rph-nm{font-family:'Sora',sans-serif;font-weight:700;font-size:.67rem;color:var(--g1);}
+.res-panel{display:none;}
+.res-panel.active{display:block;animation:fadeUp .22s ease;}
+.score-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 18px;border-radius:100px;font-family:'Sora',sans-serif;font-weight:700;font-size:.83rem;margin-bottom:10px;}
+.score-chip.optimal{background:var(--g5);color:var(--g1);border:2px solid var(--g4);}
+.score-chip.moyen  {background:#fff8e1;color:#7a4400;border:2px solid #f5c842;}
+.score-chip.faible {background:#ffebee;color:#7a0000;border:2px solid #ef9a9a;}
+.score-chip.empty  {background:var(--bg);color:var(--muted);border:2px solid var(--border);}
+.score-tag{font-size:.82rem;color:var(--muted);line-height:1.65;margin-bottom:18px;}
+.recap-band{background:var(--g1);border-radius:13px;padding:15px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:13px 20px;}
+.rb-v{font-family:'Sora',sans-serif;font-weight:800;font-size:1.15rem;color:#fff;}
+.rb-l{font-size:.63rem;color:#ffffff55;margin-top:1px;}
+.nut-card{background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:9px;}
+.nc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.nc-lbl{font-weight:600;font-size:.81rem;color:var(--ink);}
+.nc-rng{font-size:.66rem;color:var(--muted);margin-top:1px;}
+.nc-val{font-family:'Sora',sans-serif;font-weight:700;font-size:.97rem;color:var(--g1);text-align:right;}
+.nc-unit{font-size:.65rem;color:var(--muted);}
+.nc-st{font-size:.65rem;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:100px;margin-top:3px;display:inline-block;}
+.nc-st.optimal{background:var(--g5);color:var(--g2);}
+.nc-st.moyen  {background:#fff8e1;color:#a86000;}
+.nc-st.faible {background:#ffebee;color:var(--red);}
+.nc-bar-track{height:6px;background:var(--bg);border-radius:100px;overflow:hidden;}
+.nc-bar-fill{height:100%;border-radius:100px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.sec-tit{font-family:'Sora',sans-serif;font-weight:700;font-size:.87rem;color:var(--g1);margin-bottom:10px;}
+.com-item{background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:11px 13px;display:flex;gap:8px;margin-bottom:8px;}
+.com-item.ok  {background:#f0faf4;border-color:#b7e4c7;}
+.com-item.warn{background:#fffcf0;border-color:#f5d56a;}
+.com-item.bad {background:#fff5f5;border-color:#f5a5a5;}
+.com-ico{font-size:1rem;flex-shrink:0;padding-top:1px;}
+.com-txt{font-size:.79rem;line-height:1.65;color:var(--ink);}
+.compare-wrap{background:var(--white);border:1px solid var(--border);border-radius:13px;overflow:hidden;margin-bottom:18px;}
+.cmp-table{width:100%;border-collapse:collapse;font-size:.75rem;}
+.cmp-table th{background:var(--g1);color:#fff;padding:8px 10px;text-align:left;font-size:.68rem;font-family:'Sora',sans-serif;font-weight:600;letter-spacing:.04em;}
+.cmp-table td{padding:8px 10px;border-bottom:1px solid var(--border);}
+.cmp-table tr:last-child td{border-bottom:none;}
+.cmp-table tr:nth-child(even) td{background:var(--bg);}
+.ct-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🐔 Avi<em>Perform</em></div>
+  <div class="brand-sub">by Connect & Perform</div>
+</header>
+
+<div class="stepbar">
+  <div class="sb-item active" id="si1" onclick="goTo(1)">
+    <div class="sb-num" id="sn1">1</div>
+    <div class="sb-lbl">Mode<small>Objectif</small></div>
+    <div class="sb-arr">›</div>
+  </div>
+  <div class="sb-item" id="si2" onclick="goTo(2)">
+    <div class="sb-num" id="sn2">2</div>
+    <div class="sb-lbl">Phases<small>Ingrédients</small></div>
+    <div class="sb-arr">›</div>
+  </div>
+  <div class="sb-item" id="si3" onclick="goTo(3)">
+    <div class="sb-num" id="sn3">3</div>
+    <div class="sb-lbl">Résultats<small>Analyse</small></div>
+  </div>
+</div>
+
+<!-- ═══ PAGE 1 ═══ -->
+<div class="page active" id="p1">
+  <div class="eyebrow">Étape 1 sur 3</div>
+  <div class="pg-h">Choisissez votre <em>objectif</em></div>
+  <div class="pg-sub">Le mode détermine les normes nutritionnelles appliquées à chaque phase.</div>
+  <div class="mode-grid">
+    <div class="mode-card sel" id="mc-croissance" onclick="selMode('croissance')">
+      <div class="mc-chk">✓</div><div class="mc-ico">🚀</div>
+      <div class="mc-tit">Croissance rapide</div>
+      <div class="mc-dsc">Maximiser le gain de poids. Normes élevées en protéines et énergie.</div>
+    </div>
+    <div class="mode-card" id="mc-economique" onclick="selMode('economique')">
+      <div class="mc-chk">✓</div><div class="mc-ico">💰</div>
+      <div class="mc-tit">Formulation économique</div>
+      <div class="mc-dsc">Réduire le coût tout en maintenant une performance acceptable.</div>
+    </div>
+  </div>
+  <div style="font-size:.76rem;font-weight:700;color:var(--muted);margin-bottom:9px;letter-spacing:.04em;text-transform:uppercase;">Normes cibles par phase</div>
+  <div class="norms-wrap"><table id="normsTable"></table></div>
+  <button class="btn-next" onclick="goTo(2)">Saisir les ingrédients par phase →</button>
+</div>
+
+<!-- ═══ PAGE 2 ═══ -->
+<div class="page" id="p2">
+  <div class="eyebrow">Étape 2 sur 3</div>
+  <div class="pg-h">Ingrédients par <em>phase</em></div>
+  <div class="pg-sub">Sélectionnez une phase, puis entrez les quantités. La barre de progression indique si vous êtes dans la plage recommandée pour chaque ingrédient.</div>
+  <div class="phase-tabs-wrap">
+    <div class="phase-tab-heads" id="phaseTabHeads"></div>
+    <div id="phasePanels"></div>
+  </div>
+  <button class="btn-next" onclick="goTo(3)">Voir l'analyse nutritionnelle →</button>
+  <br><button class="btn-back" onclick="goTo(1)">← Retour</button>
+</div>
+
+<!-- ═══ PAGE 3 ═══ -->
+<div class="page" id="p3">
+  <button class="btn-back" onclick="goTo(2)">← Modifier les ingrédients</button>
+  <div class="eyebrow">Étape 3 sur 3 — Résultats</div>
+  <div class="pg-h" style="margin-bottom:16px;">Analyse <em>nutritionnelle</em> par phase</div>
+  <div class="res-phase-heads" id="resPhaseHeads"></div>
+  <div id="resPanels"></div>
+  <div class="divider"></div>
+  <div class="sec-tit">📊 Comparaison des 4 phases</div>
+  <div class="compare-wrap" id="compareWrap"></div>
+  <div class="divider"></div>
+  <div class="act-row">
+    <button class="btn-p" onclick="exportPDF()">📄 Exporter PDF (toutes phases)</button>
+    <button class="btn-o" onclick="resetAll()">↺ Recommencer</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// PHASES
+// ═══════════════════════════════════
+const PHASES = [
+  {id:'demarrage', name:'Démarrage', age:'0–3 sem.',  icon:'🐣', dot:'#f59e0b'},
+  {id:'croissance',name:'Croissance',age:'3–6 sem.',  icon:'🐥', dot:'#3a9e5f'},
+  {id:'finition',  name:'Finition',  age:'6–8 sem.',  icon:'🐔', dot:'#3b82f6'},
+  {id:'ponte',     name:'Ponte',     age:'Adulte',     icon:'🥚', dot:'#ec4899'},
+];
+
+// Nutritional norms per phase per mode
+const NORMS = {
+  croissance:{
+    demarrage: {prot:{min:22,max:24},ener:{min:2900,max:3100},lip:{min:3,max:6}, ca:{min:1.0,max:1.2},ph:{min:0.45,max:0.65}},
+    croissance:{prot:{min:20,max:22},ener:{min:3050,max:3250},lip:{min:4,max:7}, ca:{min:0.9,max:1.1},ph:{min:0.40,max:0.60}},
+    finition:  {prot:{min:18,max:20},ener:{min:3100,max:3350},lip:{min:5,max:8}, ca:{min:0.9,max:1.0},ph:{min:0.38,max:0.55}},
+    ponte:     {prot:{min:16,max:18},ener:{min:2750,max:2950},lip:{min:3,max:6}, ca:{min:3.5,max:4.0},ph:{min:0.35,max:0.50}},
+  },
+  economique:{
+    demarrage: {prot:{min:20,max:23},ener:{min:2750,max:3000},lip:{min:3,max:6}, ca:{min:1.0,max:1.2},ph:{min:0.40,max:0.60}},
+    croissance:{prot:{min:18,max:21},ener:{min:2900,max:3150},lip:{min:3,max:7}, ca:{min:0.9,max:1.1},ph:{min:0.35,max:0.55}},
+    finition:  {prot:{min:16,max:19},ener:{min:2950,max:3200},lip:{min:4,max:8}, ca:{min:0.8,max:1.0},ph:{min:0.35,max:0.50}},
+    ponte:     {prot:{min:15,max:17},ener:{min:2650,max:2900},lip:{min:3,max:6}, ca:{min:3.5,max:4.0},ph:{min:0.30,max:0.48}},
+  }
+};
+
+const NUTR_KEYS = [
+  {k:'prot',label:'Protéines brutes',     unit:'%',      dec:1},
+  {k:'ener',label:'Énergie métabolisable',unit:'kcal/kg',dec:0},
+  {k:'lip', label:'Lipides totaux',        unit:'%',      dec:1},
+  {k:'ca',  label:'Calcium',              unit:'%',      dec:2},
+  {k:'ph',  label:'Phosphore disponible', unit:'%',      dec:2},
+];
+
+// ═══════════════════════════════════
+// INGREDIENT DATABASE
+// min/max = recommended inclusion rate (% of 100kg mix)
+// role = which category color
+// ═══════════════════════════════════
+const CATEGORIES = [
+  {
+    id:'energie', label:'Matières énergétiques', icon:'🌽',
+    hint:"Céréales et sources d'énergie — constituent la base de la ration (50–75%)",
+    theme:'energie',
+    items:[
+      {id:'mais',     name:'Maïs',             em:'🌽', prot:82,  ener:3370, lip:38,  ca:0.3,  ph:2.7,  min:40, max:70, tip:'Base énergétique principale'},
+      {id:'sorgho',   name:'Sorgho',            em:'🌾', prot:104, ener:3280, lip:29,  ca:0.3,  ph:2.9,  min:0,  max:40, tip:'Substitut partiel du maïs'},
+      {id:'manioc',   name:'Farine de manioc',  em:'🍠', prot:20,  ener:3150, lip:5,   ca:0.5,  ph:1.0,  min:0,  max:15, tip:'Limité : pauvre en protéines'},
+      {id:'sonble',   name:'Son de blé',         em:'🌿', prot:155, ener:2000, lip:40,  ca:1.2,  ph:12.0, min:0,  max:15, tip:"Dilue l'énergie — utiliser avec modération"},
+      {id:'sonriz',   name:'Son de riz',          em:'🍚', prot:130, ener:2700, lip:140, ca:0.7,  ph:15.0, min:0,  max:10, tip:'Riche en lipides — limité à 10%'},
+      {id:'huile',    name:'Huile végétale',      em:'🫙', prot:0,   ener:8800, lip:990, ca:0,    ph:0,    min:0,  max:4,  tip:'Booster énergétique — max 3–4%'},
+    ]
+  },
+  {
+    id:'proteines', label:'Sources de protéines', icon:'💪',
+    hint:"Apportent les acides aminés essentiels à la croissance musculaire (20–35%)",
+    theme:'proteines',
+    items:[
+      {id:'tsoja',     name:'Tourteau de soja',    em:'🫘', prot:460, ener:2230, lip:16,  ca:3.3,  ph:6.4,  min:15, max:30, tip:'Source protéique de référence'},
+      {id:'fpoisson',  name:'Farine de poisson',   em:'🐟', prot:680, ener:2900, lip:90,  ca:50.0, ph:30.0, min:0,  max:8,  tip:'Riche en lysine — attention au calcium'},
+      {id:'tarachide', name:"Tourteau d'arachide", em:'🥜', prot:480, ener:2200, lip:45,  ca:2.0,  ph:6.5,  min:0,  max:15, tip:'Peut remplacer partiellement le soja'},
+    ]
+  },
+  {
+    id:'mineraux', label:'Minéraux & Correcteurs', icon:'🦴',
+    hint:"Ossification, ponte et régulation métabolique — doses précises (1–5%)",
+    theme:'mineraux',
+    items:[
+      {id:'calcaire',  name:'Calcaire (carbonate)', em:'⬜', prot:0,   ener:0,    lip:0,   ca:380,  ph:0,    min:0,  max:3,  tip:'Essentiel pour la ponte — max 3%'},
+      {id:'phosphate', name:'Phosphate bicalcique',  em:'🔬', prot:0,   ener:0,    lip:0,   ca:220,  ph:170,  min:0,  max:2,  tip:'Correction phosphore — max 1–2%'},
+      {id:'sel',       name:'Sel (NaCl)',             em:'🧂', prot:0,   ener:0,    lip:0,   ca:0,    ph:0,    min:0,  max:0.5,tip:'Ne jamais dépasser 0.5%'},
+    ]
+  },
+];
+
+// Flat DB for calculations
+const DB = CATEGORIES.flatMap(c => c.items);
+
+let mode = 'croissance';
+let curStep = 1;
+
+// ═══════════════════════════════════
+// STEP NAV
+// ═══════════════════════════════════
+function goTo(n) {
+  if (n > curStep+1) return;
+  [1,2,3].forEach(i => {
+    document.getElementById('p'+i).classList.toggle('active', i===n);
+    const si = document.getElementById('si'+i);
+    si.classList.toggle('active', i===n);
+    si.classList.toggle('done', i<n);
+    document.getElementById('sn'+i).textContent = i<n ? '✓' : i;
+  });
+  curStep = n;
+  if (n===3) renderAllResults();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ═══════════════════════════════════
+// MODE
+// ═══════════════════════════════════
+function selMode(m) {
+  mode = m;
+  ['croissance','economique'].forEach(k => document.getElementById('mc-'+k).classList.toggle('sel', k===m));
+  renderNormsTable();
+  refreshMiniNorms();
+}
+
+function renderNormsTable() {
+  const n = NORMS[mode];
+  const h = `<thead><tr><th>Phase</th><th>Protéines</th><th>Énergie (kcal)</th><th>Calcium</th><th>Phosphore</th></tr></thead>`;
+  const r = PHASES.map(ph => {
+    const nr = n[ph.id];
+    return `<tr>
+      <td><span class="ct-dot" style="background:${ph.dot}"></span>${ph.icon} ${ph.name} <span style="font-size:.62rem;color:#888;">${ph.age}</span></td>
+      <td>${nr.prot.min}–${nr.prot.max}%</td>
+      <td>${nr.ener.min}–${nr.ener.max}</td>
+      <td>${nr.ca.min}–${nr.ca.max}%</td>
+      <td>${nr.ph.min}–${nr.ph.max}%</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('normsTable').innerHTML = h + '<tbody>' + r + '</tbody>';
+}
+
+// ═══════════════════════════════════
+// BUILD PHASE TABS
+// ═══════════════════════════════════
+function buildPhaseTabs() {
+  const heads = document.getElementById('phaseTabHeads');
+  const panels = document.getElementById('phasePanels');
+  heads.innerHTML = ''; panels.innerHTML = '';
+
+  PHASES.forEach((ph, i) => {
+    // Head
+    const h = document.createElement('div');
+    h.className = 'pt-head' + (i===0?' active':'');
+    h.id = 'pth_'+ph.id;
+    h.innerHTML = `<span class="pt-ico">${ph.icon}</span><div class="pt-nm">${ph.name}</div><div class="pt-age">${ph.age}</div>`;
+    h.onclick = () => switchPhaseTab(ph.id);
+    heads.appendChild(h);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = 'phase-panel' + (i===0?' active':'');
+    panel.id = 'ptp_'+ph.id;
+
+    // Mini norms
+    const mn = document.createElement('div');
+    mn.className = 'mini-norms'; mn.id = 'mn_'+ph.id;
+    panel.appendChild(mn);
+
+    // Categories + ingredients
+    CATEGORIES.forEach(cat => {
+      const block = document.createElement('div');
+      block.className = 'cat-block';
+
+      const head = document.createElement('div');
+      head.className = `cat-head ${cat.theme}`;
+      head.innerHTML = `<span class="cat-head-ico">${cat.icon}</span><div class="cat-head-info"><div class="cat-head-nm">${cat.label}</div><div class="cat-head-hint">${cat.hint}</div></div>`;
+      block.appendChild(head);
+
+      cat.items.forEach(d => {
+        const card = document.createElement('div');
+        card.className = 'ing-card';
+        // Max scale for progress bar = max * 1.5 (to show overflow clearly)
+        const scale = d.max > 0 ? d.max * 1.6 : 10;
+        const minPct = d.max > 0 ? (d.min / scale * 100).toFixed(1) : 0;
+        const maxPct = d.max > 0 ? (d.max / scale * 100).toFixed(1) : 0;
+
+        card.innerHTML = `
+          <div class="ing-top">
+            <span class="ing-em">${d.em}</span>
+            <div class="ing-info">
+              <div class="ing-nm">${d.name}</div>
+              <div class="ing-mt">${d.prot}g prot · ${d.ener} kcal/kg · ${d.lip}g lip/kg &nbsp;|&nbsp; <em style="color:var(--g3);font-style:normal;">Recommandé : ${d.min}–${d.max} kg</em></div>
+            </div>
+            <div class="ing-input-side">
+              <input class="ing-inp" type="number" min="0" max="200" step="0.5"
+                id="ing_${ph.id}_${d.id}" placeholder="0"
+                oninput="onIngInput('${ph.id}','${d.id}',${d.min},${d.max},${scale})" />
+              <span class="ing-unit">kg</span>
+            </div>
+          </div>
+          <div class="ing-progress">
+            <div class="ipb-labels">
+              <span class="ipb-range">0 ──── <strong>${d.min} kg</strong> ░░░░ <strong>${d.max} kg</strong> ──── max</span>
+              <span class="ipb-status empty" id="ipbs_${ph.id}_${d.id}">Non renseigné</span>
+            </div>
+            <div class="ipb-track" id="ipbt_${ph.id}_${d.id}">
+              <div class="ipb-zone" style="left:${minPct}%;width:${maxPct-minPct}%;"></div>
+              <div class="ipb-tick-min" style="left:${minPct}%;"></div>
+              <div class="ipb-tick-max" style="left:${maxPct}%;"></div>
+              <div class="ipb-fill" id="ipbf_${ph.id}_${d.id}" style="width:0%;background:var(--g3);"></div>
+            </div>
+          </div>`;
+        block.appendChild(card);
+      });
+      panel.appendChild(block);
+    });
+
+    // Phase total
+    const tot = document.createElement('div');
+    tot.className = 'phase-total';
+    tot.innerHTML = `
+      <div><div class="pt-val-txt"><span id="ptv_${ph.id}">0</span> kg</div><div class="pt-lbl-txt">Total · cible 100 kg</div></div>
+      <div class="pt-bar-wrap"><div class="pt-bar" id="ptb_${ph.id}" style="width:0%"></div></div>
+      <div style="font-size:.66rem;opacity:.5;" id="ptp2_${ph.id}">0%</div>`;
+    panel.appendChild(tot);
+
+    panels.appendChild(panel);
+  });
+
+  refreshMiniNorms();
+}
+
+function switchPhaseTab(phId) {
+  PHASES.forEach(ph => {
+    document.getElementById('pth_'+ph.id).classList.toggle('active', ph.id===phId);
+    document.getElementById('ptp_'+ph.id).classList.toggle('active', ph.id===phId);
+  });
+}
+
+function refreshMiniNorms() {
+  PHASES.forEach(ph => {
+    const mn = document.getElementById('mn_'+ph.id);
+    if (!mn) return;
+    const n = NORMS[mode][ph.id];
+    mn.innerHTML = NUTR_KEYS.map(nk =>
+      `<div class="mn-it">${nk.label.split(' ')[0]} <strong>${n[nk.k].min}–${n[nk.k].max} ${nk.unit}</strong></div>`
+    ).join('');
+  });
+}
+
+// Update ingredient progress bar
+function onIngInput(phId, ingId, minKg, maxKg, scale) {
+  updPhaseTotal(phId);
+  const val = parseFloat(document.getElementById('ing_'+phId+'_'+ingId)?.value) || 0;
+  const fill = document.getElementById('ipbf_'+phId+'_'+ingId);
+  const badge = document.getElementById('ipbs_'+phId+'_'+ingId);
+  if (!fill || !badge) return;
+
+  if (val === 0) {
+    fill.style.width = '0%';
+    badge.className = 'ipb-status empty'; badge.textContent = 'Non renseigné';
+    return;
+  }
+  const pct = Math.min(100, (val / scale) * 100);
+  fill.style.width = pct + '%';
+
+  if (val < minKg) {
+    fill.style.background = '#ef4444';
+    badge.className = 'ipb-status low';
+    badge.textContent = `${val} kg — En dessous du min (${minKg} kg)`;
+  } else if (val > maxKg) {
+    fill.style.background = '#f59e0b';
+    badge.className = 'ipb-status high';
+    badge.textContent = `${val} kg — Au-dessus du max (${maxKg} kg)`;
+  } else {
+    fill.style.background = '#22c55e';
+    badge.className = 'ipb-status ok';
+    badge.textContent = `${val} kg ✓ Dans la plage`;
+  }
+}
+
+function updPhaseTotal(phId) {
+  let t = 0;
+  DB.forEach(d => { t += parseFloat(document.getElementById('ing_'+phId+'_'+d.id)?.value)||0; });
+  document.getElementById('ptv_'+phId).textContent = t.toFixed(1);
+  const pct = Math.min(100, t);
+  document.getElementById('ptb_'+phId).style.width = pct+'%';
+  document.getElementById('ptp2_'+phId).textContent = pct.toFixed(0)+'%';
+}
+
+// ═══════════════════════════════════
+// CALCULATE
+// ═══════════════════════════════════
+function calcPhase(phId) {
+  let total=0; const vals={};
+  DB.forEach(d => { const v=parseFloat(document.getElementById('ing_'+phId+'_'+d.id)?.value)||0; vals[d.id]=v; total+=v; });
+  if (!total) return null;
+  let prot=0,ener=0,lip=0,ca=0,ph=0;
+  DB.forEach(d => {
+    const v=vals[d.id];
+    if(v>0){prot+=d.prot*v; ener+=d.ener*(v/total); lip+=d.lip*v; ca+=d.ca*v; ph+=d.ph*v;}
+  });
+  const f=100/total;
+  return {prot:prot/1000*f, ener, lip:lip/1000*f, ca:ca/1000*f, ph:ph/1000*f, total, vals};
+}
+
+function st(v,n){return v<n.min?'faible':v>n.max?'moyen':'optimal';}
+function stL(s){return s==='optimal'?'✓ Optimal':s==='moyen'?'⚠ En excès':'✗ Insuffisant';}
+function stC(s){return s==='optimal'?'#2d7a4f':s==='moyen'?'#e65100':'#c62828';}
+
+// ═══════════════════════════════════
+// RENDER RESULTS
+// ═══════════════════════════════════
+function renderAllResults() {
+  const rHeads = document.getElementById('resPhaseHeads');
+  const rPanels = document.getElementById('resPanels');
+  rHeads.innerHTML=''; rPanels.innerHTML='';
+
+  PHASES.forEach((ph,i) => {
+    const r = calcPhase(ph.id);
+    const n = NORMS[mode][ph.id];
+    let issues=0;
+    if(r) NUTR_KEYS.forEach(nk=>{if(st(r[nk.k],n[nk.k])!=='optimal') issues++;});
+    const sc=!r?'empty':issues===0?'optimal':issues<=2?'moyen':'faible';
+    const dotC=!r?'#ccc':sc==='optimal'?'#22c55e':sc==='moyen'?'#f59e0b':'#ef4444';
+
+    const rph=document.createElement('div');
+    rph.className='rph'+(i===0?' active':'');
+    rph.id='rph_'+ph.id;
+    rph.innerHTML=`<span class="rph-ico">${ph.icon}</span><div class="rph-nm">${ph.name}</div><div style="margin-top:3px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dotC};"></span></div>`;
+    rph.onclick=()=>switchResPhase(ph.id);
+    rHeads.appendChild(rph);
+
+    const panel=document.createElement('div');
+    panel.className='res-panel'+(i===0?' active':'');
+    panel.id='rp_'+ph.id;
+
+    if(!r){
+      panel.innerHTML=`<div style="text-align:center;padding:28px 16px;"><div class="score-chip empty">Aucun ingrédient saisi</div><div class="score-tag" style="text-align:center;">Retournez à l'étape 2 et saisissez les ingrédients pour la phase <strong>${ph.name}</strong>.</div></div>`;
+    } else {
+      const scLbl=issues===0?`🏆 Optimal — ${ph.name}`:issues<=2?`⚠ Acceptable — ${ph.name}`:`❌ Déséquilibré — ${ph.name}`;
+      const scDesc=issues===0?`Tous les nutriments sont dans la plage idéale pour la phase ${ph.name}.`:
+        issues<=2?`${issues} nutriment(s) hors plage. Consultez les conseils ci-dessous.`:
+        `Plusieurs déséquilibres importants. Corrections nécessaires.`;
+
+      const recap=`<div class="recap-band">
+        ${NUTR_KEYS.map(nk=>`<div><div class="rb-v">${r[nk.k].toFixed(nk.dec)}<span style="font-size:.65rem;font-weight:400;opacity:.7;"> ${nk.unit}</span></div><div class="rb-l">${nk.label}</div></div>`).join('')}
+      </div>`;
+
+      const nuts=NUTR_KEYS.map(nk=>{
+        const v=r[nk.k],norm=n[nk.k],s=st(v,norm);
+        const pct=Math.min(100,(v/(norm.max*1.35))*100);
+        return `<div class="nut-card">
+          <div class="nc-top">
+            <div><div class="nc-lbl">${nk.label}</div><div class="nc-rng">Cible : ${norm.min}–${norm.max} ${nk.unit}</div></div>
+            <div><div class="nc-val">${v.toFixed(nk.dec)} <span class="nc-unit">${nk.unit}</span></div><div class="nc-st ${s}">${stL(s)}</div></div>
+          </div>
+          <div class="nc-bar-track"><div class="nc-bar-fill" style="width:${pct}%;background:${stC(s)};"></div></div>
+        </div>`;
+      }).join('');
+
+      const coms=buildComments(r,n,ph).map(c=>
+        `<div class="com-item ${c.t}"><span class="com-ico">${c.i}</span><div class="com-txt">${c.txt}</div></div>`
+      ).join('');
+
+      panel.innerHTML=`
+        <div style="text-align:center;margin-bottom:14px;">
+          <div class="score-chip ${sc}">${scLbl}</div>
+          <div class="score-tag">${scDesc}</div>
+        </div>
+        ${recap}
+        <div class="sec-tit">📊 Détail nutritionnel</div>${nuts}
+        <div class="divider"></div>
+        <div class="sec-tit">💡 Recommandations — ${ph.name}</div>${coms}`;
+    }
+    rPanels.appendChild(panel);
+  });
+  buildCompareTable();
+}
+
+function switchResPhase(phId) {
+  PHASES.forEach(ph=>{
+    document.getElementById('rph_'+ph.id).classList.toggle('active',ph.id===phId);
+    document.getElementById('rp_'+ph.id).classList.toggle('active',ph.id===phId);
+  });
+}
+
+function buildComments(r,n,ph) {
+  const v=r, cm=[];
+  if(v.prot<n.prot.min) cm.push({t:'bad',i:'🔴',txt:`Protéines insuffisantes (${v.prot.toFixed(1)}% · min ${n.prot.min}%) pour la phase ${ph.name}. Augmentez le tourteau de soja (+5 kg) ou la farine de poisson (+2 kg).`});
+  else if(v.prot>n.prot.max) cm.push({t:'warn',i:'🟡',txt:`Protéines en excès (${v.prot.toFixed(1)}%). Réduisez le tourteau de soja ou la farine de poisson.`});
+  else cm.push({t:'ok',i:'✅',txt:`Protéines optimales pour la phase ${ph.name} (${v.prot.toFixed(1)}%).`});
+
+  if(v.ener<n.ener.min) cm.push({t:'bad',i:'🔴',txt:`Énergie insuffisante (${v.ener.toFixed(0)} kcal/kg · min ${n.ener.min}). Augmentez le maïs (+5 kg) ou ajoutez 1-2 kg d'huile végétale.`});
+  else if(v.ener>n.ener.max) cm.push({t:'warn',i:'🟡',txt:`Énergie élevée (${v.ener.toFixed(0)} kcal/kg). Réduisez l'huile ou le maïs.`});
+  else cm.push({t:'ok',i:'✅',txt:`Énergie idéale pour la phase ${ph.name} (${v.ener.toFixed(0)} kcal/kg).`});
+
+  if(v.ca<n.ca.min) cm.push({t:'bad',i:'🔴',txt:`Calcium insuffisant (${v.ca.toFixed(2)}% · min ${n.ca.min}%). Ajoutez du calcaire (1–2 kg).`});
+  else if(v.ca>n.ca.max) cm.push({t:'warn',i:'🟡',txt:`Calcium en excès (${v.ca.toFixed(2)}%). Réduisez le calcaire.`});
+  else cm.push({t:'ok',i:'✅',txt:`Calcium bien dosé (${v.ca.toFixed(2)}%) pour la phase ${ph.name}.`});
+
+  if(v.ph<n.ph.min) cm.push({t:'bad',i:'🔴',txt:`Phosphore insuffisant (${v.ph.toFixed(2)}% · min ${n.ph.min}%). Ajoutez du phosphate bicalcique (0.5–1 kg).`});
+  else if(v.ph>n.ph.max) cm.push({t:'warn',i:'🟡',txt:`Phosphore en excès (${v.ph.toFixed(2)}%). Réduisez la farine de poisson ou le phosphate.`});
+  else cm.push({t:'ok',i:'✅',txt:`Phosphore équilibré (${v.ph.toFixed(2)}%) pour la phase ${ph.name}.`});
+
+  if(v.lip<n.lip.min) cm.push({t:'warn',i:'💡',txt:`Lipides faibles (${v.lip.toFixed(1)}%). Ajoutez 1-2 kg d'huile végétale pour améliorer la palatabilité.`});
+  else if(v.lip>n.lip.max) cm.push({t:'warn',i:'🟡',txt:`Lipides élevés (${v.lip.toFixed(1)}%). Réduisez l'huile ou le son de riz.`});
+
+  if(r.total<85||r.total>115) cm.push({t:'warn',i:'⚠️',txt:`Total saisi : ${r.total.toFixed(1)} kg. Ajustez pour atteindre 100 kg pour une analyse précise.`});
+  return cm;
+}
+
+function buildCompareTable() {
+  let html=`<table class="cmp-table"><thead><tr><th>Phase</th><th>Protéines</th><th>Énergie</th><th>Lipides</th><th>Calcium</th><th>Phosphore</th><th>Bilan</th></tr></thead><tbody>`;
+  PHASES.forEach(ph=>{
+    const r=calcPhase(ph.id); const n=NORMS[mode][ph.id];
+    if(!r){html+=`<tr><td><span class="ct-dot" style="background:${ph.dot}"></span>${ph.icon} ${ph.name}</td><td colspan="6" style="color:#aaa;font-size:.72rem;font-style:italic;">Non renseigné</td></tr>`;return;}
+    let issues=0; NUTR_KEYS.forEach(nk=>{if(st(r[nk.k],n[nk.k])!=='optimal') issues++;});
+    const sc=issues===0?'#22c55e':issues<=2?'#f59e0b':'#ef4444';
+    const sl=issues===0?'✓ Optimal':issues<=2?'⚠ Acceptable':'✗ Déséquilibré';
+    html+=`<tr>
+      <td><span class="ct-dot" style="background:${ph.dot}"></span>${ph.icon} ${ph.name}</td>
+      <td style="color:${stC(st(r.prot,n.prot))};font-weight:600;">${r.prot.toFixed(1)}%</td>
+      <td style="color:${stC(st(r.ener,n.ener))};font-weight:600;">${r.ener.toFixed(0)}</td>
+      <td style="color:${stC(st(r.lip,n.lip))};font-weight:600;">${r.lip.toFixed(1)}%</td>
+      <td style="color:${stC(st(r.ca,n.ca))};font-weight:600;">${r.ca.toFixed(2)}%</td>
+      <td style="color:${stC(st(r.ph,n.ph))};font-weight:600;">${r.ph.toFixed(2)}%</td>
+      <td style="color:${sc};font-weight:700;">${sl}</td>
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('compareWrap').innerHTML=html;
+}
+
+// ═══════════════════════════════════
+// EXPORT PDF
+// ═══════════════════════════════════
+function exportPDF(){
+  const ml=mode==='croissance'?'Croissance rapide':'Formulation économique';
+  let body=`<h1>🐔 AviPerform — Rapport de Formulation par Phases</h1><p class="sub">Date : ${new Date().toLocaleDateString('fr-FR')} | Mode : ${ml}</p>`;
+  PHASES.forEach(ph=>{
+    const r=calcPhase(ph.id); const n=NORMS[mode][ph.id];
+    body+=`<h2>${ph.icon} Phase ${ph.name} (${ph.age})</h2>`;
+    if(!r){body+=`<p style="color:#aaa;font-size:11px;">Non renseignée.</p>`;return;}
+    const ingRows=DB.filter(d=>r.vals[d.id]>0).map(d=>`<tr><td>${d.em} ${d.name}</td><td>${r.vals[d.id].toFixed(1)} kg</td><td>${(r.vals[d.id]/r.total*100).toFixed(1)}%</td></tr>`).join('');
+    const sc=k=>({optimal:'#2d7a4f',moyen:'#e65100',faible:'#c62828'})[st(r[k]||0,n[k])];
+    const sl=k=>stL(st(r[k]||0,n[k]));
+    body+=`<p style="font-size:10px;color:#666;margin-bottom:7px;">Total : ${r.total.toFixed(1)} kg</p>
+      <table><thead><tr><th>Ingrédient</th><th>Quantité</th><th>% mélange</th></tr></thead><tbody>${ingRows}</tbody></table>
+      <table style="margin-top:7px;"><thead><tr><th>Nutriment</th><th>Valeur</th><th>Cible</th><th>Statut</th></tr></thead><tbody>
+      ${NUTR_KEYS.map(nk=>`<tr><td>${nk.label}</td><td>${r[nk.k].toFixed(nk.dec)} ${nk.unit}</td><td>${n[nk.k].min}–${n[nk.k].max}</td><td style="color:${sc(nk.k)};font-weight:700;">${sl(nk.k)}</td></tr>`).join('')}
+      </tbody></table>`;
+  });
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Rapport AviPerform</title>
+  <style>body{font-family:Arial,sans-serif;padding:34px;color:#12301c;max-width:700px;margin:auto;}
+  h1{color:#163d25;font-size:17px;}h2{color:#236b3c;font-size:12px;margin:20px 0 6px;border-bottom:2px solid #d4f0df;padding-bottom:4px;}
+  p.sub{color:#888;font-size:10px;margin-bottom:16px;}
+  table{width:100%;border-collapse:collapse;font-size:10px;margin-bottom:5px;}
+  th{background:#163d25;color:#fff;padding:6px 9px;text-align:left;}
+  td{padding:6px 9px;border-bottom:1px solid #ddeee3;}
+  tr:nth-child(even)td{background:#f6faf7;}
+  .ft{margin-top:28px;font-size:9px;color:#aaa;}</style>
+  </head><body>${body}<p class="ft">AviPerform · Nutrition avicole · Données INRAE / FAO</p></body></html>`);
+  w.document.close(); setTimeout(()=>w.print(),500);
+}
+
+// ═══════════════════════════════════
+// RESET
+// ═══════════════════════════════════
+function resetAll(){
+  PHASES.forEach(ph=>{
+    DB.forEach(d=>{
+      const e=document.getElementById('ing_'+ph.id+'_'+d.id);
+      if(e) e.value='';
+      // Reset bar
+      const fill=document.getElementById('ipbf_'+ph.id+'_'+d.id);
+      const badge=document.getElementById('ipbs_'+ph.id+'_'+d.id);
+      if(fill) fill.style.width='0%';
+      if(badge){badge.className='ipb-status empty';badge.textContent='Non renseigné';}
+    });
+    updPhaseTotal(ph.id);
+  });
+  goTo(1);
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+renderNormsTable();
+buildPhaseTabs();
+</script>
+</body>
+</html>
